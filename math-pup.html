@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Math Pup">
+<title>Math Pup</title>
+<link rel="apple-touch-icon" href="icons/mathpup-180.png">
+
+<style>
+:root{
+  --sky:#8ED3F5; --sky-deep:#5FB4E5; --sun:#FFC93C; --coral:#FF7B54;
+  --leaf:#6BCB77; --grape:#9B7EDE; --ink:#2B2D42; --paper:#FFFDF6;
+  --card:#FFFFFF; --shadow:rgba(43,45,66,.16);
+  --round:26px;
+  --display:"ui-rounded","SF Pro Rounded","Hiragino Maru Gothic ProN","Comic Sans MS","Chalkboard SE",sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:var(--display); color:var(--ink);
+  background:linear-gradient(180deg,#BDE8FF 0%,#E4F6FF 55%,#D8F3DC 100%);
+  overflow:hidden; position:fixed; inset:0; width:100%;
+  user-select:none;-webkit-user-select:none;
+}
+/* floating clouds */
+.cloud{position:absolute;background:#fff;border-radius:60px;opacity:.85;z-index:0;animation:drift linear infinite}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud.c1{width:110px;height:36px;top:6%;left:-140px;animation-duration:52s}
+.cloud.c1::before{width:50px;height:50px;top:-24px;left:16px}
+.cloud.c1::after{width:36px;height:36px;top:-16px;left:56px}
+.cloud.c2{width:80px;height:28px;top:16%;left:-100px;animation-duration:70s;animation-delay:-30s}
+.cloud.c2::before{width:38px;height:38px;top:-18px;left:12px}
+.cloud.c2::after{width:26px;height:26px;top:-12px;left:42px}
+@keyframes drift{to{transform:translateX(120vw)}}
+@media (prefers-reduced-motion:reduce){.cloud{animation:none;left:10%}.c2{left:70%}}
+
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;
+  padding:max(14px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom));
+  overflow-y:auto;z-index:1}
+.screen.active{display:flex}
+
+/* top bar */
+.topbar{width:100%;max-width:760px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pill{background:var(--card);border-radius:999px;padding:8px 16px;font-weight:800;font-size:18px;
+  box-shadow:0 4px 0 var(--shadow);display:flex;align-items:center;gap:6px;border:3px solid var(--ink)}
+button{font-family:var(--display)}
+.iconbtn{width:52px;height:52px;border-radius:18px;border:3px solid var(--ink);background:var(--card);
+  font-size:24px;box-shadow:0 5px 0 var(--shadow);cursor:pointer;transition:transform .08s}
+.iconbtn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--shadow)}
+
+h1.logo{font-size:clamp(34px,6vw,52px);letter-spacing:1px;text-shadow:0 4px 0 rgba(255,255,255,.8);margin-top:4px}
+h1.logo .zh{display:block;font-size:.5em;font-weight:700;color:#4a628a}
+.tag{font-size:17px;color:#4a628a;margin:2px 0 10px;font-weight:700}
+
+/* big menu buttons */
+.menu{display:flex;flex-direction:column;gap:16px;width:min(92%,420px);margin-top:10px}
+.bigbtn{border:4px solid var(--ink);border-radius:var(--round);padding:18px 20px;font-size:24px;font-weight:900;
+  color:var(--ink);cursor:pointer;box-shadow:0 8px 0 var(--shadow);transition:transform .08s;display:flex;align-items:center;gap:14px;justify-content:center}
+.bigbtn small{display:block;font-size:14px;font-weight:700;opacity:.75}
+.bigbtn:active{transform:translateY(6px);box-shadow:0 2px 0 var(--shadow)}
+.bigbtn.math{background:var(--sun)} .bigbtn.write{background:var(--leaf)}
+.bigbtn.stick{background:var(--grape);color:#fff} .bigbtn.stick small{color:#f1eaff}
+.bigbtn.space{background:#2B2D5B;color:#fff} .bigbtn.space small{color:#cdd6ff}
+.bigbtn.oly{background:#FF9F1C} 
+.olylines{font-size:30px;line-height:1.7;text-align:center;font-weight:900}
+.olylines .q{color:var(--coral)}
+
+/* ===== space explorer ===== */
+#space,#spaceQuiz{background:radial-gradient(1200px 600px at 50% -10%,#3E4A8A 0%,#232655 45%,#141737 100%)}
+#space .pill,#spaceQuiz .pill{background:#fff}
+.spacegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;width:min(94%,600px);margin-top:12px}
+.planet{background:rgba(255,255,255,.1);border:3px solid #8FA3FF;border-radius:22px;padding:14px 8px;text-align:center;
+  color:#fff;font-weight:900;font-size:17px;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.3);transition:transform .08s}
+.planet:active{transform:translateY(4px)}
+.planet .pic{font-size:44px;display:block;margin-bottom:4px}
+.planet small{display:block;font-size:12px;color:#cdd6ff;font-weight:700}
+.factcard{width:min(94%,560px);background:#fff;border:4px solid var(--ink);border-radius:var(--round);
+  box-shadow:0 8px 0 rgba(0,0,0,.35);padding:18px;text-align:center;margin-top:12px}
+.factcard .pic{font-size:64px}
+.factcard h2{font-size:26px;margin:4px 0 8px}
+.factcard p{font-size:19px;font-weight:700;line-height:1.5;text-align:left}
+.factcard p.zhline{color:#4a628a;margin-top:8px}
+.funfact{background:#FFF7DB;border:3px dashed var(--sun);border-radius:16px;padding:10px;margin-top:10px;
+  font-size:17px;font-weight:800;text-align:left}
+.speakrow{display:flex;gap:12px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.speakbtn{border:3px solid var(--ink);border-radius:16px;padding:12px 18px;font-size:19px;font-weight:900;
+  background:var(--sky);cursor:pointer;box-shadow:0 5px 0 var(--shadow);transition:transform .08s}
+.speakbtn.zh{background:var(--sun)} .speakbtn.stop{background:#FFD6C9}
+.speakbtn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--shadow)}
+.starsbg{position:absolute;inset:0;pointer-events:none;z-index:0}
+.starsbg i{position:absolute;width:3px;height:3px;background:#fff;border-radius:50%;animation:tw 2.4s infinite}
+@keyframes tw{50%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.starsbg i{animation:none}}
+.choices{display:flex;flex-direction:column;gap:12px;width:min(94%,520px);margin-top:14px}
+.choice{border:4px solid var(--ink);border-radius:20px;background:#fff;padding:16px;font-size:21px;font-weight:900;
+  cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.3);transition:transform .06s;text-align:center}
+.choice:active{transform:translateY(4px)}
+.choice.right{background:var(--leaf);color:#fff}.choice.nope{background:#FFD6C9}
+
+/* setup cards */
+.setup{width:min(94%,560px);background:var(--card);border:4px solid var(--ink);border-radius:var(--round);
+  padding:18px;box-shadow:0 8px 0 var(--shadow);margin-top:10px}
+.setup h2{font-size:22px;margin-bottom:10px}
+.optrow{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.chip{border:3px solid var(--ink);border-radius:18px;background:#F1F5F9;padding:12px 18px;font-size:22px;
+  font-weight:900;cursor:pointer;min-width:64px;box-shadow:0 4px 0 var(--shadow);transition:transform .08s}
+.chip small{display:block;font-size:12px;font-weight:700}
+.chip.on{background:var(--sun);transform:translateY(2px)}
+.chip.on.g{background:var(--leaf)} .chip.on.b{background:var(--sky)}
+.go{width:100%;margin-top:4px;background:var(--coral);color:#fff;font-size:26px;font-weight:900;
+  border:4px solid var(--ink);border-radius:22px;padding:16px;box-shadow:0 8px 0 var(--shadow);cursor:pointer;transition:transform .08s}
+.go:active{transform:translateY(6px);box-shadow:0 2px 0 var(--shadow)}
+.hint{font-size:14px;color:#64748b;font-weight:700;margin-top:8px}
+
+/* game */
+.progress{width:min(94%,560px);height:20px;background:#fff;border:3px solid var(--ink);border-radius:999px;overflow:hidden;margin:10px 0}
+.progress i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--sun),var(--coral));transition:width .4s}
+.qcard{width:min(94%,560px);background:var(--card);border:4px solid var(--ink);border-radius:var(--round);
+  box-shadow:0 8px 0 var(--shadow);padding:14px 16px;text-align:center;position:relative}
+.equation{font-size:clamp(44px,9vw,66px);font-weight:900;letter-spacing:2px;margin:6px 0}
+.equation.word{font-size:21px;font-weight:800;text-align:left;line-height:1.5}
+.equation.word .ansline{display:block;text-align:center;font-size:34px;margin-top:10px}
+#readQ{border:3px solid var(--ink);border-radius:14px;background:var(--sky);font-size:16px;font-weight:900;padding:8px 16px;box-shadow:0 4px 0 var(--shadow);cursor:pointer;margin-top:4px}
+.equation .ans{display:inline-block;min-width:1.6em;border-bottom:6px dotted var(--sky-deep);color:var(--coral)}
+.streak{position:absolute;top:-16px;right:-8px;background:var(--coral);color:#fff;border:3px solid var(--ink);
+  border-radius:999px;padding:4px 12px;font-weight:900;font-size:16px;transform:rotate(8deg)}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:min(94%,420px);margin-top:14px}
+.key{font-size:32px;font-weight:900;padding:16px 0;border:4px solid var(--ink);border-radius:20px;background:#fff;
+  box-shadow:0 6px 0 var(--shadow);cursor:pointer;transition:transform .06s;color:var(--ink)}
+.key:active{transform:translateY(5px);box-shadow:0 1px 0 var(--shadow)}
+.key.ok{background:var(--leaf);color:#fff}.key.del{background:#FFD6C9;font-size:24px}
+
+/* mascot */
+.pupwrap{display:flex;align-items:flex-end;gap:10px;margin-top:12px;min-height:130px}
+.bubble{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:10px 14px;font-weight:800;
+  font-size:17px;max-width:280px;position:relative;box-shadow:0 4px 0 var(--shadow)}
+.bubble::after{content:"";position:absolute;left:-12px;bottom:14px;border:8px solid transparent;border-right-color:var(--ink)}
+#pup{width:120px;height:120px;flex:none}
+.jump{animation:jump .5s ease}
+@keyframes jump{30%{transform:translateY(-22px) rotate(-4deg)}60%{transform:translateY(0)}80%{transform:translateY(-8px)}}
+.shake{animation:shake .4s ease}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}}
+
+/* reward screen */
+.trophy{font-size:76px;animation:pop .6s ease}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+.scoreline{font-size:26px;font-weight:900;margin:6px 0}
+.starrow{font-size:34px;letter-spacing:4px;margin:4px 0}
+.newsticker{background:#fff;border:4px dashed var(--grape);border-radius:22px;padding:14px 22px;margin:12px 0;
+  font-size:20px;font-weight:900;color:var(--grape);animation:pop .7s ease}
+.newsticker span{font-size:52px;display:block}
+
+/* sticker album */
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px;width:min(94%,560px);margin-top:14px}
+.slot{background:#fff;border:3px solid var(--ink);border-radius:20px;aspect-ratio:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;font-size:44px;box-shadow:0 5px 0 var(--shadow)}
+.slot.locked{background:#E2E8F0;color:#94A3B8;font-size:30px}
+.slot em{font-size:11px;font-style:normal;font-weight:800;color:#64748b;margin-top:2px}
+
+/* writing mode */
+.promptcard{width:min(94%,560px);background:var(--card);border:4px solid var(--ink);border-radius:var(--round);
+  box-shadow:0 8px 0 var(--shadow);padding:16px;text-align:center}
+.promptpic{font-size:70px}
+.promptword{font-size:26px;font-weight:900;color:var(--sky-deep)}
+.sentence{min-height:64px;width:min(94%,560px);background:#fff;border:4px solid var(--ink);border-radius:20px;
+  margin:12px 0;padding:12px;font-size:24px;font-weight:800;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:inset 0 3px 0 #e2e8f0}
+.sentence .w{background:var(--sun);border:2px solid var(--ink);border-radius:12px;padding:4px 10px;cursor:pointer}
+.sentence .placeholder{color:#94A3B8;font-size:17px;font-weight:700}
+.bank{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:min(94%,560px)}
+.word{border:3px solid var(--ink);border-radius:14px;background:#fff;padding:10px 14px;font-size:20px;font-weight:900;
+  cursor:pointer;box-shadow:0 4px 0 var(--shadow);transition:transform .06s}
+.word:active{transform:translateY(4px);box-shadow:0 1px 0 var(--shadow)}
+.word.punct{background:var(--sky)}
+.wbtns{display:flex;gap:12px;margin-top:14px;width:min(94%,560px)}
+.wbtns .go{margin:0}.wbtns .go.gray{background:#94A3B8}
+.feedback{margin-top:10px;font-size:19px;font-weight:900;min-height:26px}
+.feedback.good{color:#15803d}.feedback.bad{color:#b91c1c}
+
+/* parent report */
+.rep{width:min(94%,560px);background:var(--card);border:4px solid var(--ink);border-radius:var(--round);
+  box-shadow:0 8px 0 var(--shadow);padding:16px;margin-top:12px;text-align:left}
+.rep h2{font-size:18px;margin:4px 0 10px;color:#334155}
+.reprow{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:14px;font-weight:800}
+.reprow .lbl{width:96px;flex:none;color:#475569}
+.repbar{flex:1;height:16px;background:#EDF2F7;border:2px solid var(--ink);border-radius:999px;overflow:hidden}
+.repbar i{display:block;height:100%;background:linear-gradient(90deg,var(--leaf),#4CAF6D)}
+.repbar i.low{background:linear-gradient(90deg,#FFB4A2,var(--coral))}
+.reprow .pct{width:86px;flex:none;text-align:right;color:#334155;font-size:12.5px}
+.insight{background:#FFF7DB;border:3px dashed var(--sun);border-radius:16px;padding:12px;margin-top:10px;font-size:14px;font-weight:800;line-height:1.6}
+.sess{font-size:13px;font-weight:800;color:#475569;line-height:2}
+.represet{margin-top:12px;width:100%;background:#94A3B8;color:#fff;font-size:15px;font-weight:900;border:3px solid var(--ink);border-radius:14px;padding:10px;box-shadow:0 4px 0 var(--shadow);cursor:pointer}
+
+/* confetti */
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+.grass{position:absolute;bottom:0;left:0;right:0;height:54px;z-index:0;
+  background:radial-gradient(circle at 20% 0,#7ED957 30%,transparent 31%) 0 0/40px 40px,#6BCB77}
+</style>
+</head>
+<body>
+<div class="cloud c1"></div><div class="cloud c2"></div><div class="grass"></div>
+<canvas id="confetti"></canvas>
+
+<!-- ============ HOME ============ -->
+<section id="home" class="screen active">
+  <div class="topbar">
+    <div class="pill">⭐ <span id="starTotal">0</span></div>
+    <div style="display:flex;gap:8px">
+      <button class="iconbtn" id="parentBtn" title="Hold for parents">📊</button>
+      <button class="iconbtn" id="soundBtn" title="Sound">🔊</button>
+    </div>
+  </div>
+  <h1 class="logo">🐾 Math Pup <span class="zh">Maths · Words · Stars</span></h1>
+  <div class="tag" data-i="tag">Practise with Biscuit the puppy!</div>
+  <div class="pupwrap">
+    <svg id="pupHome" width="130" height="130" viewBox="0 0 120 120"></svg>
+    <div class="bubble" id="homeBubble">Woof! Ready to play?</div>
+  </div>
+  <div class="menu">
+    <button class="bigbtn math" data-go="mathSetup">🔢 <span><span data-i="mMath">Maths Game</span><small data-i="mMathS">Numbers &amp; word problems</small></span></button>
+    <button class="bigbtn write" data-go="writeSetup">✏️ <span><span data-i="mWrite">Sentence Builder</span><small data-i="mWriteS">Build super sentences</small></span></button>
+    <button class="bigbtn oly" data-go="olySetup">🧩 <span><span>Puzzle Lab</span><small>Olympiad thinking puzzles</small></span></button>
+    <button class="bigbtn space" data-go="space">🚀 <span><span data-i="mSpace">Space Explorer</span><small data-i="mSpaceS">Planets &amp; stars</small></span></button>
+    <button class="bigbtn stick" data-go="stickers">🏅 <span><span data-i="mStick">My Stickers</span><small data-i="mStickS">Your rewards</small></span></button>
+  </div>
+</section>
+
+<!-- ============ MATH SETUP ============ -->
+<section id="mathSetup" class="screen">
+  <div class="topbar"><button class="iconbtn" data-go="home">🏠</button><div class="pill">⭐ <span class="starMirror">0</span></div></div>
+  <div class="setup">
+    <h2>1. Choose your sums</h2>
+    <div class="optrow" id="opsRow">
+      <button class="chip on" data-op="add">+ <small>Plus</small></button>
+      <button class="chip on" data-op="sub">− <small>Minus</small></button>
+      <button class="chip" data-op="mul">× <small>Times</small></button>
+      <button class="chip" data-op="div">÷ <small>Divide</small></button>
+    </div>
+    <h2>2. How many numbers?</h2>
+    <div class="optrow" id="numRow">
+      <button class="chip on g" data-n="2">A + B <small>2 numbers</small></button>
+      <button class="chip g" data-n="3">A + B + C <small>3 numbers</small></button>
+    </div>
+    <h2>3. Level <small style="font-weight:700;color:#64748b">(Australian Curriculum)</small></h2>
+    <div class="optrow" id="lvlRow">
+      <button class="chip b" data-lvl="0">YR 2 <small>to 50 · ×2,5,10</small></button>
+      <button class="chip on b" data-lvl="1">YR 2+ <small>to 100 · ×2,3,5,10</small></button>
+      <button class="chip b" data-lvl="2">YR 3 <small>to 100 · ×2–10</small></button>
+      <button class="chip b" data-lvl="3">YR 4 <small>3-digit · ×to 12</small></button>
+      <button class="chip b" data-lvl="4">YR 5 <small>4-digit · long ×÷</small></button>
+      <button class="chip b" data-lvl="5">YR 6 <small>BODMAS · % · fractions</small></button>
+    </div>
+    <h2>4. Question style</h2>
+    <div class="optrow" id="styleRow">
+      <button class="chip" data-st="num">123 <small>Numbers</small></button>
+      <button class="chip on" data-st="mix">🔀 <small>Mixed</small></button>
+      <button class="chip" data-st="word">📖 <small>Word problems</small></button>
+    </div>
+    <button class="go" id="startMath">Let's go! 🚀</button>
+    <div class="hint">Word problems use money, sharing, groups and (from YR 6) discounts — tap 🔊 to hear them read aloud. YR 2–3 answers stay under 100; upper years go to 4 digits. The 3-number option applies to + and −.</div>
+  </div>
+</section>
+
+<!-- ============ PARENT REPORT ============ -->
+<section id="report" class="screen">
+  <div class="topbar"><button class="iconbtn" data-go="home">🏠</button><div class="pill">⭐ <span class="starMirror">0</span></div></div>
+  <h1 class="logo" style="font-size:28px">📊 Parent Report</h1>
+  <div class="tag" id="repTag"></div>
+  <div class="rep" id="repBody"></div>
+</section>
+
+<!-- ============ OLYMPIAD SETUP ============ -->
+<section id="olySetup" class="screen">
+  <div class="topbar"><button class="iconbtn" data-go="home">🏠</button><div class="pill">⭐ <span class="starMirror">0</span></div></div>
+  <div class="setup">
+    <h2>🧩 Puzzle Lab</h2>
+    <div class="hint" style="margin:0 0 14px">Thinking puzzles, not just sums — patterns, picture riddles and brain-benders. Every answer comes with the clever trick behind it!</div>
+    <h2>Choose your challenge</h2>
+    <div class="optrow" id="olyRow">
+      <button class="chip on" data-ol="0">★ <small>Patterns</small></button>
+      <button class="chip" data-ol="1">★★ <small>Picture puzzles</small></button>
+      <button class="chip" data-ol="2">★★★ <small>Deep thinking</small></button>
+    </div>
+    <button class="go" id="startOly">Start puzzling! 🧠</button>
+    <div class="hint">3 ⭐ per puzzle — thinking is worth more! Tap 🔊 to hear word puzzles read aloud.</div>
+  </div>
+</section>
+
+<!-- ============ GAME ============ -->
+<section id="game" class="screen">
+  <div class="topbar">
+    <button class="iconbtn" data-go="home">🏠</button>
+    <div class="pill">Q <span id="qNum">1</span>/10</div>
+    <div class="pill">⭐ <span id="starRound">0</span></div>
+  </div>
+  <div class="progress"><i id="bar"></i></div>
+  <div class="qcard">
+    <div class="streak" id="streak" style="display:none">🔥 x0</div>
+    <div class="equation" id="eq"></div>
+    <button id="readQ" style="display:none">🔊 Read to me</button>
+  </div>
+  <div class="pupwrap">
+    <svg id="pupGame" width="110" height="110" viewBox="0 0 120 120"></svg>
+    <div class="bubble" id="gameBubble">You can do it!</div>
+  </div>
+  <div class="keypad" id="pad">
+    <button class="key">1</button><button class="key">2</button><button class="key">3</button>
+    <button class="key">4</button><button class="key">5</button><button class="key">6</button>
+    <button class="key">7</button><button class="key">8</button><button class="key">9</button>
+    <button class="key del">⌫</button><button class="key">0</button><button class="key ok">✓</button>
+  </div>
+</section>
+
+<!-- ============ REWARD ============ -->
+<section id="reward" class="screen">
+  <div class="topbar"><button class="iconbtn" data-go="home">🏠</button><div class="pill">⭐ <span class="starMirror">0</span></div></div>
+  <div class="trophy" id="trophyIcon">🏆</div>
+  <div class="scoreline" id="scoreLine"></div>
+  <div class="starrow" id="starLine"></div>
+  <div class="pupwrap">
+    <svg id="pupWin" width="130" height="130" viewBox="0 0 120 120"></svg>
+    <div class="bubble" id="winBubble">Pawsome!</div>
+  </div>
+  <div class="newsticker" id="newSticker" style="display:none"></div>
+  <div class="menu">
+    <button class="bigbtn math" id="againBtn">🔁 <span data-i="again">Play again</span></button>
+    <button class="bigbtn stick" data-go="stickers">🏅 <span data-i="seeStick">See stickers</span></button>
+  </div>
+</section>
+
+<!-- ============ STICKERS ============ -->
+<section id="stickers" class="screen">
+  <div class="topbar"><button class="iconbtn" data-go="home">🏠</button><div class="pill">⭐ <span class="starMirror">0</span></div></div>
+  <h1 class="logo" style="font-size:32px">🏅 <span data-i="albumTitle">Sticker Album</span></h1>
+  <div class="tag" id="albumTag"></div>
+  <div class="album" id="album"></div>
+</section>
+
+<!-- ============ WRITING SETUP / GAME ============ -->
+<section id="writeSetup" class="screen">
+  <div class="topbar"><button class="iconbtn" data-go="home">🏠</button><div class="pill">⭐ <span class="starMirror">0</span></div></div>
+  <div class="promptcard">
+    <div class="promptpic" id="wPic">🐶</div>
+    <div class="promptword"><span data-i="writeAbout">Write a sentence about:</span> <span id="wWord">dog</span></div>
+    <div class="optrow" id="wLvlRow" style="justify-content:center;margin-top:10px;margin-bottom:0">
+      <button class="chip g" data-wl="0">A <small>3+ words</small></button>
+      <button class="chip on g" data-wl="1">B <small>5+ &amp; describing word</small></button>
+      <button class="chip g" data-wl="2">C <small>7+ &amp; joining word</small></button>
+    </div>
+    <div class="hint" id="wHint">Tap the words to build your sentence. Start with a capital, end with a full stop!</div>
+  </div>
+  <div class="sentence" id="sentBox"><span class="placeholder" data-i="tapWords">Tap words below…</span></div>
+  <div class="bank" id="bank"></div>
+  <div class="wbtns">
+    <button class="go gray" id="wClear" data-i="clear">Clear</button>
+    <button class="go" id="wCheck" data-i="check">Check ✓</button>
+  </div>
+  <div class="feedback" id="wFeed"></div>
+  <div class="pupwrap">
+    <svg id="pupWrite" width="110" height="110" viewBox="0 0 120 120"></svg>
+    <div class="bubble" id="writeBubble">Make a super sentence!</div>
+  </div>
+</section>
+<!-- ============ SPACE EXPLORER ============ -->
+<section id="space" class="screen">
+  <div class="starsbg" aria-hidden="true"></div>
+  <div class="topbar"><button class="iconbtn" data-go="home">🏠</button>
+    <div class="pill">⭐ <span class="starMirror">0</span></div></div>
+  <h1 class="logo" style="color:#fff;font-size:30px;text-shadow:none">🚀 <span data-i="spaceTitle">Space Explorer</span></h1>
+  <div class="tag" style="color:#cdd6ff" data-i="spaceTag">Tap a picture to learn. Tap 🔊 to listen!</div>
+  <div class="spacegrid" id="spaceGrid"></div>
+  <div class="menu" style="margin-top:16px">
+    <button class="bigbtn math" id="startQuiz">🧠 <span><span data-i="quizBtn">Space Quiz!</span><small data-i="quizBtnS">Win bonus stars</small></span></button>
+  </div>
+</section>
+
+<section id="fact" class="screen">
+  <div class="starsbg" aria-hidden="true"></div>
+  <div class="topbar"><button class="iconbtn" data-go="space">⬅️</button>
+    <div class="pill">⭐ <span class="starMirror">0</span></div></div>
+  <div class="factcard">
+    <div class="pic" id="fPic">🌍</div>
+    <h2 id="fTitle">Earth</h2>
+    <p id="fEn"></p>
+    <p class="zhline" id="fZh"></p>
+    <div class="funfact" id="fFun"></div>
+    <div class="speakrow">
+      <button class="speakbtn" id="speakEn">🔊 Read to me</button>
+      <button class="speakbtn stop" id="speakStop">⏹ Stop</button>
+    </div>
+  </div>
+  <div class="pupwrap">
+    <svg id="pupFact" width="100" height="100" viewBox="0 0 120 120"></svg>
+    <div class="bubble" id="factBubble" style="max-width:240px">Wow!</div>
+  </div>
+</section>
+
+<section id="spaceQuiz" class="screen">
+  <div class="starsbg" aria-hidden="true"></div>
+  <div class="topbar"><button class="iconbtn" data-go="space">⬅️</button>
+    <div class="pill">Q <span id="sqNum">1</span>/5</div>
+    <div class="pill">⭐ <span class="starMirror">0</span></div></div>
+  <div class="factcard" style="padding:14px">
+    <div class="pic" id="sqPic" style="font-size:52px">🌍</div>
+    <h2 id="sqQ" style="font-size:22px"></h2>
+    <button class="speakbtn" id="sqSpeak" style="margin-top:6px">🔊</button>
+  </div>
+  <div class="choices" id="sqChoices"></div>
+  <div class="pupwrap">
+    <svg id="pupQuiz" width="100" height="100" viewBox="0 0 120 120"></svg>
+    <div class="bubble" id="quizBubble">Think, think!</div>
+  </div>
+</section>
+
+<script>
+/* ================= safe storage (works on iPad; falls back to memory) ================= */
+const Store={mem:{},get(k,d){try{const v=window.localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return k in this.mem?this.mem[k]:d}},
+set(k,v){try{window.localStorage.setItem(k,JSON.stringify(v))}catch(e){this.mem[k]=v}}};
+
+const S={stars:Store.get('mp_stars',0),lang:'en',sound:Store.get('mp_sound',true),
+  ops:['add','sub'],nums:2,lvl:1,qstyle:'mix',wlvl:1,olvl:0,gameMode:'math',qtip:'',
+  q:0,roundStars:0,streak:0,answer:0,input:'',locked:false};
+
+/* ================= i18n ================= */
+const T={
+ en:{tag:"Practise with Biscuit the puppy!",
+  mMath:"Maths Game",mWrite:"Sentence Builder",mStick:"My Stickers",mSpace:"Space Explorer",
+  again:"Play again",seeStick:"See stickers",albumTitle:"Sticker Album",
+  writeAbout:"Write a sentence about:",tapWords:"Tap words below…",clear:"Clear",check:"Check ✓",
+  spaceTitle:"Space Explorer",spaceTag:"Tap a picture to learn. Tap 🔊 to listen!",quizBtn:"Space Quiz!",
+  cheer:["You can do it!","Think hard!","Woof woof!","Take your time!","Biscuit believes in you!","Read it carefully!"],
+  right:["Pawsome! 🐾","Super! ⭐","Woof! Correct!","Amazing!","Top dog! 🏆","Brilliant!"],
+  wrong:["Almost! Try the next one!","Good try!","So close!","Keep going!"],
+  win:["What a champion!","Biscuit is so proud!","You earned a big bone! 🦴"],
+  wow:["Wow! So cool!","Space is amazing!","Biscuit loves space!","To the stars! 🌟"]}};
+const t=k=>T.en[k]||k;
+/* offline Australian-English speech for word problems */
+let voices=[];function loadVoices(){voices=window.speechSynthesis?speechSynthesis.getVoices():[]}
+if(window.speechSynthesis){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function speak(txt,lang){lang=lang||'en-AU';if(!window.speechSynthesis)return;speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(txt);u.lang=lang;u.rate=0.92;u.pitch=1.05;
+ const v=voices.find(v=>v.lang.replace('_','-').toLowerCase().startsWith(lang.split('-')[0]));if(v)u.voice=v;
+ speechSynthesis.speak(u)}
+function stopSpeak(){if(window.speechSynthesis)speechSynthesis.cancel()}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ================= sounds (WebAudio – fully offline) ================= */
+let AC=null;
+function tone(f,d,type='sine',v=.15,when=0){if(!S.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+ const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
+ g.gain.setValueAtTime(v,AC.currentTime+when);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+when+d);
+ o.connect(g).connect(AC.destination);o.start(AC.currentTime+when);o.stop(AC.currentTime+when+d)}catch(e){}}
+const sTap=()=>tone(600,.06,'square',.06);
+const sGood=()=>{tone(523,.12);tone(659,.12,'sine',.15,.1);tone(784,.2,'sine',.15,.2)};
+const sBad=()=>tone(180,.25,'sawtooth',.08);
+const sWin=()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.18,'triangle',.15,i*.13))};
+
+/* ================= German Shepherd puppy SVG ================= */
+function pupSVG(mood){ // mood: happy | think | sad | party
+ const earTilt=mood==='party'?-14:mood==='sad'?18:0;
+ const mouth=mood==='happy'||mood==='party'
+   ?'<path d="M52 82 Q60 92 68 82" stroke="#2B2D42" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="60" cy="88" rx="7" ry="5" fill="#FF7B54"/>'
+   :mood==='sad'
+   ?'<path d="M52 88 Q60 80 68 88" stroke="#2B2D42" stroke-width="3" fill="none" stroke-linecap="round"/>'
+   :'<circle cx="60" cy="85" r="3" fill="#2B2D42"/>';
+ const eyes=mood==='party'
+   ?'<path d="M42 62 l6 4 -6 4 M78 62 l-6 4 6 4" stroke="#2B2D42" stroke-width="3" fill="none" stroke-linecap="round"/>'
+   :'<circle cx="46" cy="64" r="4.5" fill="#2B2D42"/><circle cx="74" cy="64" r="4.5" fill="#2B2D42"/><circle cx="47.5" cy="62.5" r="1.5" fill="#fff"/><circle cx="75.5" cy="62.5" r="1.5" fill="#fff"/>';
+ const extra=mood==='party'?'<text x="14" y="30" font-size="18">🎉</text><text x="88" y="26" font-size="18">✨</text>'
+   :mood==='think'?'<text x="86" y="34" font-size="20">💭</text>':'';
+ return `
+ <g>
+  <ellipse cx="60" cy="112" rx="34" ry="6" fill="rgba(0,0,0,.12)"/>
+  <path d="M28 48 L18 14 Q34 22 42 36 Z" fill="#8B5A2B" transform="rotate(${earTilt} 30 40)"/>
+  <path d="M92 48 L102 14 Q86 22 78 36 Z" fill="#8B5A2B" transform="rotate(${-earTilt} 90 40)"/>
+  <path d="M30 46 L23 22 Q33 27 39 38 Z" fill="#2B2D42" transform="rotate(${earTilt} 30 40)"/>
+  <path d="M90 46 L97 22 Q87 27 81 38 Z" fill="#2B2D42" transform="rotate(${-earTilt} 90 40)"/>
+  <circle cx="60" cy="66" r="34" fill="#C89154"/>
+  <path d="M30 54 Q60 26 90 54 Q86 40 74 34 Q60 28 46 34 Q34 40 30 54Z" fill="#4A3B2A"/>
+  <ellipse cx="60" cy="80" rx="16" ry="13" fill="#E8C48F"/>
+  <ellipse cx="60" cy="74" rx="7" ry="5.5" fill="#2B2D42"/>
+  ${eyes}${mouth}${extra}
+  <ellipse cx="42" cy="104" rx="10" ry="8" fill="#C89154"/><ellipse cx="78" cy="104" rx="10" ry="8" fill="#C89154"/>
+ </g>`}
+function setPup(id,mood){const el=document.getElementById(id);if(el)el.innerHTML=pupSVG(mood)}
+
+/* ================= navigation ================= */
+const $=s=>document.querySelector(s);
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ if(window.speechSynthesis)speechSynthesis.cancel();
+ if(id==='stickers')renderAlbum(); if(id==='writeSetup')newPrompt();
+ if(id==='space')renderSpaceGrid();}
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{sTap();show(b.dataset.go)}));
+
+function refreshStars(){$('#starTotal').textContent=S.stars;
+ document.querySelectorAll('.starMirror').forEach(e=>e.textContent=S.stars);Store.set('mp_stars',S.stars)}
+
+/* ================= language & sound toggles ================= */
+function applyLang(){document.querySelectorAll('[data-i]').forEach(el=>{const v=T.en[el.dataset.i];if(v)el.textContent=v});
+ $('#homeBubble').textContent=pick(t('cheer'))}
+$('#soundBtn').addEventListener('click',()=>{S.sound=!S.sound;$('#soundBtn').textContent=S.sound?'🔊':'🔇';Store.set('mp_sound',S.sound);sTap()});
+
+/* ================= math setup ================= */
+$('#opsRow').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;sTap();
+ c.classList.toggle('on');
+ S.ops=[...document.querySelectorAll('#opsRow .chip.on')].map(x=>x.dataset.op);
+ if(!S.ops.length){c.classList.add('on');S.ops=[c.dataset.op]}});
+$('#numRow').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;sTap();
+ document.querySelectorAll('#numRow .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');S.nums=+c.dataset.n});
+$('#lvlRow').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;sTap();
+ document.querySelectorAll('#lvlRow .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');S.lvl=+c.dataset.lvl});
+$('#styleRow').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;sTap();
+ document.querySelectorAll('#styleRow .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');S.qstyle=c.dataset.st});
+$('#wLvlRow').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;sTap();
+ document.querySelectorAll('#wLvlRow .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');
+ S.wlvl=+c.dataset.wl;newPrompt()});
+
+/* ============ question generator (Australian Curriculum levelled) ============ */
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const LEVELS=[
+ {max:50,  cap:50,  wmax:50, tables:[2,5,10]},                    // Year 2
+ {max:100, cap:100, wmax:100,tables:[2,3,5,10]},                  // Year 2 extension
+ {max:100, cap:100, wmax:100,tables:[2,3,4,5,6,7,8,9,10]},        // Year 3
+ {max:999, cap:999, wmax:200,tables:[2,3,4,5,6,7,8,9,10,11,12]},  // Year 4
+ {max:9999,cap:9999,wmax:500,tables:[2,3,4,5,6,7,8,9,10,11,12]},  // Year 5
+ {max:9999,cap:9999,wmax:500,tables:[2,3,4,5,6,7,8,9,10,11,12]}]; // Year 6
+const NAMES=['Emma','Jack','Mia','Tom','Chloe','Liam'];
+const ITEMS=['apples','stickers','marbles','cookies','balloons','pencils','shells','bones'];
+
+function genNumeric(){
+ if(S.lvl>=3)return genUpper();
+ const L=LEVELS[S.lvl];let op=pick(S.ops),n=S.nums;
+ if(n===3&&(op==='mul'||op==='div')){const alt=S.ops.filter(o=>o==='add'||o==='sub');op=alt.length?pick(alt):op;if(op==='mul'||op==='div')n=2}
+ let text='',ans=0,max=L.max;
+ if(op==='add'){
+   if(n===2){const a=ri(1,max-1),b=ri(1,max-a);ans=a+b;text=`${a} + ${b}`}
+   else{const a=ri(1,max-2),b=ri(1,max-a-1),c=ri(1,max-a-b);ans=a+b+c;text=`${a} + ${b} + ${c}`}
+ }else if(op==='sub'){
+   if(n===2){const a=ri(2,max),b=ri(1,a-1);ans=a-b;text=`${a} − ${b}`}
+   else{const a=ri(3,max),b=ri(1,a-2),c=ri(1,a-b-1);ans=a-b-c;text=`${a} − ${b} − ${c}`}
+ }else if(op==='mul'){
+   const tb=pick(L.tables),m=ri(1,Math.min(10,Math.floor(max/tb)));ans=tb*m;
+   text=Math.random()<.5?`${tb} × ${m}`:`${m} × ${tb}`
+ }else{const tb=pick(L.tables),m=ri(1,Math.min(10,Math.floor(max/tb)));ans=m;text=`${tb*m} ÷ ${tb}`}
+ return {word:false,text,ans,op}}
+
+function genUpper(){ // Years 4–6 (ACARA)
+ const lvl=S.lvl,L=LEVELS[lvl];let op=pick(S.ops),n=S.nums;
+ if(n===3&&(op==='mul'||op==='div')){const alt=S.ops.filter(o=>o==='add'||o==='sub');op=alt.length?pick(alt):op;if(op==='mul'||op==='div')n=2}
+ // YR6 special forms (need × or ÷ selected)
+ if(lvl===5&&(S.ops.includes('mul')||S.ops.includes('div'))&&Math.random()<0.5){
+  const F=[];
+  F.push(()=>{const a=ri(2,50),b=ri(2,12),c=ri(2,12);return {text:`${a} + ${b} × ${c}`,ans:a+b*c}});
+  F.push(()=>{const b=ri(2,12),c=ri(2,12),a=ri(b*c+1,b*c+50);return {text:`${a} − ${b} × ${c}`,ans:a-b*c}});
+  F.push(()=>{const a=ri(2,20),b=ri(2,20),c=ri(2,9);return {text:`( ${a} + ${b} ) × ${c}`,ans:(a+b)*c}});
+  // percentages: whole answers
+  F.push(()=>{const p=pick([10,20,25,50]);const unit=100/p;const base=unit*ri(1,Math.floor(400/unit));
+   return {text:`${p}% of ${base}`,ans:base*p/100}});
+  F.push(()=>{const d=pick([2,3,4,5,10]);const base=d*ri(2,Math.floor(400/d));
+   return {text:`1/${d} of ${base}`,ans:base/d}});
+  const q=pick(F)();if(q)return {word:false,text:q.text,ans:q.ans,op:'mul'}}
+ let text='',ans=0;
+ if(op==='add'){
+  const hi=lvl===3?899:8999;
+  if(n===2){const a=ri(100,hi),b=ri(11,L.max-a);ans=a+b;text=`${a} + ${b}`}
+  else{const a=ri(100,hi-200),b=ri(11,L.max-a-11),c=ri(11,L.max-a-b);ans=a+b+c;text=`${a} + ${b} + ${c}`}
+ }else if(op==='sub'){
+  const a=ri(lvl===3?200:1200,L.max);
+  if(n===2){const b=ri(35,a-1);ans=a-b;text=`${a} − ${b}`}
+  else{const b=ri(20,Math.floor(a/2)),c=ri(11,a-b-1);ans=a-b-c;text=`${a} − ${b} − ${c}`}
+ }else if(op==='mul'){
+  if(lvl===3){ // tables to 12 + 2-digit × 1-digit
+   if(Math.random()<0.5){const t=pick(L.tables),m=ri(2,12);ans=t*m;text=`${t} × ${m}`}
+   else{const a=ri(12,99),b=ri(3,9);ans=a*b;text=`${a} × ${b}`}}
+  else{const a=ri(11,99),b=ri(11,99);ans=a*b;text=`${a} × ${b}`}
+ }else{ // div — exact
+  if(lvl===3){const d=ri(2,9),q=ri(6,99);ans=q;text=`${d*q} ÷ ${d}`}
+  else{const d=ri(2,9),q=ri(12,999);ans=q;text=`${d*q} ÷ ${d}`}}
+ return {word:false,text,ans,op}}
+
+function genWord(){
+ const L=LEVELS[S.lvl],max=L.wmax||L.max;
+ const A=pick(NAMES);let B=pick(NAMES);while(B===A)B=pick(NAMES);
+ const it=pick(ITEMS);
+ const forms=[];
+ if(S.ops.includes('add')){
+  forms.push(()=>{const a=ri(4,max-3),b=ri(2,max-a);
+   return {op:'add',t:`${A} has ${a} ${it}. ${B} gives ${A} ${b} more. How many ${it} does ${A} have now?`,ans:a+b}});
+  forms.push(()=>{const a=ri(2,Math.min(40,max-2)),b=ri(2,Math.min(40,max-a));
+   return {op:'add',t:`A toy costs $${a}. A book costs $${b}. How much do they cost altogether?`,ans:a+b}});
+  if(S.nums===3)forms.push(()=>{const a=ri(2,max-4),b=ri(1,max-a-2),c=ri(1,max-a-b);
+   return {op:'add',t:`${A} picked ${a} ${it}, then ${b} more, then ${c} more. How many ${it} altogether?`,ans:a+b+c}});}
+ if(S.ops.includes('sub')){
+  forms.push(()=>{const a=ri(6,max),b=ri(2,a-1);
+   return {op:'sub',t:`${A} had ${a} ${it}. ${A} gave ${b} to ${B}. How many ${it} are left?`,ans:a-b}});
+  forms.push(()=>{const b=ri(4,max-2),a=ri(b+1,max);
+   return {op:'sub',t:`${A} has ${a} ${it}. ${B} has ${b}. How many more does ${A} have than ${B}?`,ans:a-b}});
+  if(S.lvl>=1)forms.push(()=>{const b=ri(5,45);
+   return {op:'sub',t:`${A} pays with a $50 note for a toy that costs $${b}. How much change does ${A} get?`,ans:50-b}});}
+ if(S.ops.includes('mul')){
+  forms.push(()=>{const tb=pick(L.tables),m=ri(2,Math.min(10,Math.floor(max/tb)));
+   return {op:'mul',t:`There are ${m} bags with ${tb} ${it} in each bag. How many ${it} are there altogether?`,ans:tb*m}});
+  forms.push(()=>{const tb=pick(L.tables),m=ri(2,Math.min(10,Math.floor(max/tb)));
+   return {op:'mul',t:`Each sticker book holds ${tb} stickers. ${A} fills ${m} books. How many stickers is that?`,ans:tb*m}});}
+ if(S.ops.includes('div')){
+  forms.push(()=>{const tb=pick(L.tables),m=ri(2,Math.min(10,Math.floor(max/tb)));
+   return {op:'div',t:`${A} shares ${tb*m} ${it} equally between ${tb} friends. How many does each friend get?`,ans:m}});
+  forms.push(()=>{const tb=pick(L.tables),m=ri(2,Math.min(10,Math.floor(max/tb)));
+   return {op:'div',t:`${tb*m} ${it} are packed into boxes of ${tb}. How many boxes are needed?`,ans:m}});}
+ if(S.lvl>=3){
+  if(S.ops.includes('mul'))forms.push(()=>{const t=ri(12,48),m=ri(3,9);
+   return {op:'mul',t:`A box holds ${t} pencils. How many pencils are in ${m} boxes?`,ans:t*m}});
+  if(S.ops.includes('sub'))forms.push(()=>{const price=ri(120,900),paid=ri(price+50,1000);
+   return {op:'sub',t:`${A} pays $${paid} for a bike that costs $${price}. How much change does ${A} get?`,ans:paid-price}});}
+ if(S.lvl===5&&(S.ops.includes('mul')||S.ops.includes('sub')))
+  forms.push(()=>{const p=pick([10,20,25,50]);const unit=100/p;const base=unit*ri(2,Math.floor(400/unit));
+   return {op:'mul',t:`A game costs $${base}. It is ${p}% off today. What is the new price?`,ans:base-base*p/100}});
+ if(S.lvl>=2&&(S.ops.includes('mul')||S.ops.includes('sub')))
+  forms.push(()=>{const tb=pick([2,3,5]),m=ri(2,6),b=ri(1,tb*m-1);
+   return {op:'mul',t:`${A} buys ${m} packs of ${tb} ${it} and gives ${b} away. How many ${it} does ${A} have left?`,ans:tb*m-b}});
+ if(!forms.length)return genNumeric();
+ const q=pick(forms)();
+ return {word:true,text:q.t,ans:q.ans,op:q.op}}
+
+/* ============ Puzzle Lab: olympiad-style thinking puzzles ============ */
+const EMO=[['🍎','apple'],['🍌','banana'],['🐟','fish'],['⚽','ball'],['🎈','balloon'],['⭐','star']];
+const nth=n=>n+(n===1?'st':n===2?'nd':n===3?'rd':'th');
+function olyLines(lines){return `<div class="olylines">${lines.join('<br>')}</div>`}
+function genOly(){
+ const lv=S.olvl,F=[];
+ if(lv===0){ // ★ patterns & inverse thinking
+  F.push(()=>{const st=ri(1,9),d=pick([2,3,4,5,10]);const a=[st,st+d,st+2*d,st+3*d];
+   return {kind:'pattern',html:null,text:`${a.join(' ,  ')} ,  ?`,ans:st+4*d,
+    spoken:`What number comes next? ${a.join(', ')}`,tip:`The pattern adds ${d} each time!`}});
+  F.push(()=>{const st=pick([1,2,3]);const a=[st,st*2,st*4,st*8];
+   return {kind:'pattern',html:null,text:`${a.join(' ,  ')} ,  ?`,ans:st*16,
+    spoken:`What number comes next? ${a.join(', ')}`,tip:`Each number doubles!`}});
+  F.push(()=>{const d=pick([2,3,5,10]);const top=ri(4*d,4*d+15);const a=[top,top-d,top-2*d,top-3*d];
+   return {kind:'pattern',html:null,text:`${a.join(' ,  ')} ,  ?`,ans:top-4*d,
+    spoken:`What number comes next? ${a.join(', ')}`,tip:`The pattern takes away ${d} each time!`}});
+  F.push(()=>{const st=ri(2,10),d=pick([2,3,4,5]);
+   return {kind:'pattern',html:null,text:`${st} ,  ${st+d} ,  ?  ,  ${st+3*d}`,ans:st+2*d,
+    spoken:`Find the missing number: ${st}, ${st+d}, blank, ${st+3*d}`,tip:`Each step adds ${d}.`}});
+  F.push(()=>{const a=ri(3,40),c=ri(a+2,60);
+   return {kind:'inverse',html:null,text:`${a} + ? = ${c}`,ans:c-a,
+    spoken:`${a} plus what makes ${c}?`,tip:`Work backwards: ${c} take away ${a}.`}});
+  F.push(()=>{const b=ri(2,20),c=ri(2,40);
+   return {kind:'inverse',html:null,text:`? − ${b} = ${c}`,ans:b+c,
+    spoken:`What number take away ${b} leaves ${c}?`,tip:`Work backwards: ${c} + ${b} = ${b+c}.`}});
+ }else if(lv===1){ // ★★ picture riddles & counting
+  F.push(()=>{const [e,n]=pick(EMO),k=ri(2,14);
+   return {kind:'substitute',html:olyLines([`${e} + ${e} = ${2*k}`,`${e} = <span class="ans" id="ansBox">?</span>`]),ans:k,
+    spoken:`Two ${n}s together make ${2*k}. How much is one ${n}?`,tip:`Half of ${2*k} is ${k}!`}});
+  F.push(()=>{let [e1,n1]=pick(EMO),[e2,n2]=pick(EMO);while(e2===e1)[e2,n2]=pick(EMO);
+   const a=ri(2,12),b=ri(1,14);
+   return {kind:'substitute',html:olyLines([`${e1} + ${e1} = ${2*a}`,`${e1} + ${e2} = ${a+b}`,`${e2} = <span class="ans" id="ansBox">?</span>`]),ans:b,
+    spoken:`Two ${n1}s make ${2*a}. One ${n1} and one ${n2} make ${a+b}. How much is the ${n2}?`,
+    tip:`One ${n1} is ${a}, so the ${n2} is ${a+b} − ${a} = ${b}.`}});
+  F.push(()=>{const d=ri(1,8),b=ri(1,8);
+   return {kind:'count',html:null,text:`${d} dogs 🐕 and ${b} birds 🐦.\nHow many legs altogether?`,ans:4*d+2*b,
+    spoken:`There are ${d} dogs and ${b} birds. How many legs altogether?`,
+    tip:`Dogs: ${d}×4 legs, birds: ${b}×2 legs.`}});
+  F.push(()=>{const c=ri(1,8),k=ri(1,8);
+   return {kind:'count',html:null,text:`${c} cars 🚗 and ${k} bikes 🚲.\nHow many wheels altogether?`,ans:4*c+2*k,
+    spoken:`There are ${c} cars and ${k} bikes. How many wheels altogether?`,
+    tip:`Cars: ${c}×4 wheels, bikes: ${k}×2 wheels.`}});
+ }else{ // ★★★ deep thinking classics
+  F.push(()=>{const sm=ri(1,20),d=ri(2,10),big=sm+d,sum=sm+big;
+   return {kind:'sumdiff',html:null,text:`Two numbers add up to ${sum}.\nThe bigger one is ${d} more than the smaller.\nWhat is the bigger number?`,ans:big,
+    spoken:`Two numbers add up to ${sum}. The bigger one is ${d} more than the smaller. What is the bigger number?`,
+    tip:`(${sum} + ${d}) ÷ 2 = ${big}. That is the sum-and-difference trick!`}});
+  F.push(()=>{const p=ri(2,8),q=ri(2,8);
+   return {kind:'line',html:null,text:`Emma is ${nth(p)} from the front of a line\nand ${nth(q)} from the back.\nHow many children are in the line?`,ans:p+q-1,
+    spoken:`Emma is ${nth(p)} from the front of a line and ${nth(q)} from the back. How many children are in the line?`,
+    tip:`${p} + ${q} counts Emma twice — take 1 away!`}});
+  F.push(()=>{const r=ri(1,4),c=ri(1,5),h=r+c,L=4*r+2*c;
+   return {kind:'headslegs',html:null,text:`A farm has ${h} animals — chickens 🐔 and rabbits 🐰.\nTogether they have ${L} legs.\nHow many rabbits?`,ans:r,
+    spoken:`A farm has ${h} animals, chickens and rabbits. Together they have ${L} legs. How many rabbits are there?`,
+    tip:`If all were chickens: ${2*h} legs. The extra ${L-2*h} legs ÷ 2 = ${r} rabbits!`}});
+  F.push(()=>{let pool=[...EMO].sort(()=>Math.random()-.5);const [e1,n1]=pool[0],[e2,n2]=pool[1],[e3,n3]=pool[2];
+   const a=ri(2,9),b=ri(1,9),c=ri(1,9);
+   return {kind:'chain',html:olyLines([`${e1} + ${e1} = ${2*a}`,`${e1} + ${e2} = ${a+b}`,`${e2} + ${e3} = ${b+c}`,`${e3} = <span class="ans" id="ansBox">?</span>`]),ans:c,
+    spoken:`Two ${n1}s make ${2*a}. A ${n1} and a ${n2} make ${a+b}. A ${n2} and a ${n3} make ${b+c}. How much is the ${n3}?`,
+    tip:`Step by step: ${n1}=${a} → ${n2}=${b} → ${n3}=${c}.`}});
+ }
+ return pick(F)()}
+
+function genQ(){
+ const eq=$('#eq');
+ if(S.gameMode==='oly'){
+  const q=genOly();
+  S.answer=q.ans;S.qspoken=q.spoken||'';S.qtip=q.tip||'';
+  if(q.html){eq.className='equation word';eq.innerHTML=q.html}
+  else if(q.text.includes('\n')){eq.className='equation word';
+   eq.innerHTML=q.text.split('\n').join('<br>')+`<span class="ansline">Answer: <span class="ans" id="ansBox">?</span></span>`}
+  else{eq.className='equation';
+   eq.innerHTML=q.text.replace('?','<span class="ans" id="ansBox">?</span>')}
+  S.qmeta={mode:'oly',kind:q.kind||''};
+  $('#readQ').style.display=S.qspoken?'inline-block':'none';return}
+ const useWord=S.qstyle==='word'||(S.qstyle==='mix'&&Math.random()<0.45);
+ const q=useWord?genWord():genNumeric();
+ S.answer=q.ans;S.qspoken=q.word?q.text:'';S.qtip='';
+ S.qmeta={mode:'math',op:q.op||'',style:useWord?'word':'num'};
+ if(q.word){eq.className='equation word';
+  eq.innerHTML=`${q.text}<span class="ansline">= <span class="ans" id="ansBox">?</span></span>`;
+  $('#readQ').style.display='inline-block'}
+ else{eq.className='equation';
+  eq.innerHTML=`${q.text} = <span class="ans" id="ansBox">?</span>`;
+  $('#readQ').style.display='none'}}
+$('#readQ')&&$('#readQ').addEventListener('click',()=>{sTap();if(S.qspoken)speak(S.qspoken)});
+
+/* ================= round flow ================= */
+$('#startMath').addEventListener('click',()=>{sTap();S.mode='math';S.gameMode='math';S.q=0;S.roundStars=0;S.streak=0;show('game');nextQ()});
+$('#startOly').addEventListener('click',()=>{sTap();S.mode='oly';S.gameMode='oly';S.q=0;S.roundStars=0;S.streak=0;show('game');nextQ()});
+$('#olyRow').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;sTap();
+ document.querySelectorAll('#olyRow .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');S.olvl=+c.dataset.ol});
+$('#againBtn').addEventListener('click',()=>{sTap();
+ if(S.mode==='quiz'){$('#startQuiz').click();return}
+ if(S.mode==='oly'){$('#startOly').click();return}
+ S.gameMode='math';S.q=0;S.roundStars=0;S.streak=0;show('game');nextQ()});
+function nextQ(){S.q++;S.input='';S.locked=false;stopSpeak();
+ $('#qNum').textContent=S.q;$('#bar').style.width=((S.q-1)*10)+'%';
+ $('#starRound').textContent=S.roundStars;
+ $('#streak').style.display=S.streak>=2?'block':'none';$('#streak').textContent='🔥 x'+S.streak;
+ setPup('pupGame','think');$('#gameBubble').textContent=pick(t('cheer'));genQ()}
+$('#pad').addEventListener('click',e=>{const k=e.target.closest('.key');if(!k||S.locked)return;
+ const v=k.textContent;sTap();
+ if(k.classList.contains('del')){S.input=S.input.slice(0,-1)}
+ else if(k.classList.contains('ok')){if(S.input!=='')checkAnswer();return}
+ else if(S.input.length<4){S.input+=v}
+ $('#ansBox').textContent=S.input===''?'?':S.input});
+function checkAnswer(){S.locked=true;const ok=+S.input===S.answer;recordStat(ok);const pup=$('#pupGame');
+ if(ok){S.streak++;const base=S.gameMode==='oly'?3:1;
+   const bonus=base+(S.streak>0&&S.streak%5===0?2:0);S.roundStars+=bonus;S.stars+=bonus;refreshStars();
+   sGood();setPup('pupGame','happy');pup.classList.add('jump');
+   $('#gameBubble').textContent=(S.qtip?'💡 '+S.qtip:pick(t('right')))+(bonus>base?' 🔥+2⭐':'');burst(24)}
+ else{S.streak=0;sBad();setPup('pupGame','sad');pup.classList.add('shake');
+   $('#gameBubble').textContent=pick(t('wrong'))+` The answer is ${S.answer}.`+(S.qtip?' 💡 '+S.qtip:'');
+   $('#ansBox').textContent=S.answer;$('#ansBox').style.color='#15803d'}
+ setTimeout(()=>{pup.classList.remove('jump','shake');$('#ansBox')&&($('#ansBox').style.color='');
+   S.q>=10?endRound():nextQ()},ok?(S.qtip?2200:1100):(S.qtip?3400:S.qspoken?2600:2000))}
+function endRound(){$('#bar').style.width='100%';sWin();recordSession(S.gameMode==='oly'?'Puzzle Lab':'Maths',S.roundStars);
+ const good=S.roundStars;refreshStars();
+ $('#trophyIcon').textContent=good>=10?'🏆':good>=6?'🥈':'💪';
+ $('#scoreLine').textContent=(S.lang==='zh'?'本轮得到 ':'You earned ')+good+' ⭐ !';
+ $('#starLine').textContent='⭐'.repeat(Math.min(good,12));
+ setPup('pupWin',good>=6?'party':'happy');$('#winBubble').textContent=pick(t('win'));
+ checkNewSticker();show('reward');burst(80)}
+
+/* ================= stickers ================= */
+const STICKERS=[['🦴','Bone'],['🎾','Ball'],['🐾','Paw'],['🌈','Rainbow'],['🚀','Rocket'],['🦖','Dino'],
+ ['🍦','Ice cream'],['⚽','Soccer'],['🎸','Guitar'],['🐬','Dolphin'],['🦄','Unicorn'],['👑','Crown']];
+const PER=15; // stars per sticker
+function unlockedCount(){return Math.min(STICKERS.length,Math.floor(S.stars/PER))}
+let lastUnlocked=Store.get('mp_seen',0);
+function checkNewSticker(){const u=unlockedCount();const el=$('#newSticker');
+ if(u>lastUnlocked){const st=STICKERS[u-1];el.style.display='block';
+  el.innerHTML=`<span>${st[0]}</span>${S.lang==='zh'?'新贴纸解锁！':'New sticker unlocked!'} ${st[1]}`;
+  lastUnlocked=u;Store.set('mp_seen',u)}else el.style.display='none'}
+function renderAlbum(){const u=unlockedCount();const need=PER-(S.stars%PER);
+ $('#albumTag').textContent=u>=STICKERS.length?(S.lang==='zh'?'全部集齐啦！🎉':'All collected! 🎉')
+  :(S.lang==='zh'?`再得 ${need} ⭐ 解锁下一张`:`${need} more ⭐ for the next sticker`);
+ $('#album').innerHTML=STICKERS.map((s,i)=>i<u
+  ?`<div class="slot">${s[0]}<em>${s[1]}</em></div>`
+  :`<div class="slot locked">🔒<em>${PER*(i+1)}⭐</em></div>`).join('')}
+
+/* ================= writing mode ================= */
+const PROMPTS=[['🐶','dog'],['☀️','sun'],['🐱','cat'],['⚽','ball'],['🍎','apple'],['🐟','fish'],
+ ['🌳','tree'],['🚗','car'],['⭐','star'],['🎂','cake'],['🐸','frog'],['📚','book']];
+const ADJ=['big','little','red','happy','funny','fast','shiny','brave','sleepy','yellow','soft','loud'];
+const CONJ=['and','because','but'];
+const BANK_A=['The','I','My','see','a','is','can','run','jump','like','play','with'];
+const BANK_B=['The','I','My','see','a','is','has','very','likes','plays','runs','jumps','with','in','the','park'];
+const BANK_C=['The','I','My','is','has','very','likes','plays','runs','jumps','with','the','it','we','went','to','saw','so'];
+let wSent=[],wCur=null;
+function newPrompt(){wCur=pick(PROMPTS);wSent=[];
+ $('#wPic').textContent=wCur[0];$('#wWord').textContent=wCur[1];
+ $('#wFeed').textContent='';$('#wFeed').className='feedback';
+ setPup('pupWrite','think');$('#writeBubble').textContent='Make a super sentence!';
+ $('#wHint').textContent=['Use 3 or more words. Capital letter to start, full stop to end!',
+  'Use 5 or more words and one describing word (like big or happy).',
+  'Use 7 or more words and a joining word: and, because or but.'][S.wlvl];
+ let words;
+ if(S.wlvl===0)words=[...BANK_A,...ADJ.slice(0,4),wCur[1],wCur[1]+'s'];
+ else if(S.wlvl===1)words=[...BANK_B,...ADJ.slice(0,8),wCur[1],wCur[1]+'s'];
+ else words=[...BANK_C,...ADJ,...CONJ,wCur[1],wCur[1]+'s'];
+ $('#bank').innerHTML=[...new Set(words)].sort(()=>Math.random()-.5).map(w=>`<button class="word">${w}</button>`).join('')
+  +`<button class="word punct">.</button><button class="word punct">!</button>`;
+ renderSent()}
+function renderSent(){$('#sentBox').innerHTML=wSent.length
+ ?wSent.map((w,i)=>`<span class="w" data-i2="${i}">${w}</span>`).join('')
+ :`<span class="placeholder">${t('tapWords')}</span>`}
+$('#bank').addEventListener('click',e=>{const b=e.target.closest('.word');if(!b)return;sTap();
+ const w=b.textContent;
+ if(w==='.'||w==='!'){wSent.push(w)}else{wSent.push(wSent.length===0?w[0].toUpperCase()+w.slice(1):w)}
+ renderSent()});
+$('#sentBox').addEventListener('click',e=>{const s=e.target.closest('.w');if(!s)return;sTap();
+ wSent.splice(+s.dataset.i2,1);renderSent()});
+$('#wClear').addEventListener('click',()=>{sTap();wSent=[];renderSent();$('#wFeed').textContent=''});
+$('#wCheck').addEventListener('click',()=>{sTap();
+ const words=wSent.filter(w=>w!=='.'&&w!=='!');
+ const sentence=wSent.join(' ').replace(/\s+([.!])/g,'$1');
+ const need=[3,5,7][S.wlvl],probs=[];
+ if(words.length<need)probs.push(`Use at least ${need} words`);
+ if(!wSent.length||!/^[A-Z]/.test(wSent[0]))probs.push('Start with a capital letter');
+ if(!/[.!]$/.test(wSent[wSent.length-1]||''))probs.push('End with . or !');
+ if(!words.some(w=>w.toLowerCase().includes(wCur[1])))probs.push('Use the word: '+wCur[1]);
+ if(S.wlvl>=1&&!words.some(w=>ADJ.includes(w.toLowerCase())))probs.push('Add a describing word (like big, happy, shiny)');
+ if(S.wlvl>=2&&!words.some(w=>CONJ.includes(w.toLowerCase())))probs.push('Add a joining word: and, because or but');
+ const f=$('#wFeed');
+ if(!probs.length){recWrite(S.wlvl,true);const gain=[2,3,4][S.wlvl];S.stars+=gain;refreshStars();sGood();setPup('pupWrite','party');
+  $('#pupWrite').classList.add('jump');setTimeout(()=>$('#pupWrite').classList.remove('jump'),600);
+  f.className='feedback good';f.textContent=`Great sentence! +${gain}⭐  “${sentence}”`;
+  speak(sentence);
+  burst(30);checkNewSticker();setTimeout(newPrompt,3000)}
+ else{recWrite(S.wlvl,false);sBad();setPup('pupWrite','sad');f.className='feedback bad';f.textContent='🐾 '+probs[0]}});
+
+/* ============ parent statistics (local only) ============ */
+function getStats(){return Store.get('mp_stats1',{math:{},oly:{},write:{},quiz:{c:0,w:0},sess:[]})}
+function bump(o,k,ok){o[k]=o[k]||{c:0,w:0};ok?o[k].c++:o[k].w++}
+function recordStat(ok){const st=getStats();
+ if(S.gameMode==='oly'){bump(st.oly,'L'+S.olvl,ok);if(S.qmeta&&S.qmeta.kind)bump(st.oly,S.qmeta.kind,ok)}
+ else{if(S.qmeta&&S.qmeta.op)bump(st.math,S.qmeta.op,ok);bump(st.math,S.qmeta&&S.qmeta.style==='word'?'word':'num',ok)}
+ Store.set('mp_stats1',st)}
+function recordSession(mode,starsGot){const st=getStats();
+ st.sess.push({t:Date.now(),m:mode,s:starsGot});if(st.sess.length>30)st.sess=st.sess.slice(-30);
+ Store.set('mp_stats1',st)}
+function recWrite(lvl,ok){const st=getStats();bump(st.write,'L'+lvl,ok);Store.set('mp_stats1',st)}
+function recQuiz(ok){const st=getStats();ok?st.quiz.c++:st.quiz.w++;Store.set('mp_stats1',st)}
+
+const OPN={add:'Plus (+)',sub:'Minus (−)',mul:'Times (×)',div:'Divide (÷)',num:'Number sums',word:'Word problems'};
+const OLN={L0:'★ Patterns',L1:'★★ Pictures',L2:'★★★ Deep',pattern:'Patterns',inverse:'Backwards',substitute:'Substitution',count:'Legs & wheels',sumdiff:'Sum & diff',line:'Line position',headslegs:'Chickens & rabbits',chain:'Chains'};
+function bar(label,rec){const n=rec.c+rec.w;if(!n)return '';
+ const pct=Math.round(rec.c/n*100);
+ return `<div class="reprow"><span class="lbl">${label}</span><span class="repbar"><i class="${pct<70?'low':''}" style="width:${pct}%"></i></span><span class="pct">${pct}% · ${n} tries</span></div>`}
+function renderReport(){const st=getStats();
+ const total=Object.values(st.math).concat(Object.values(st.oly)).reduce((a,r)=>a+r.c+r.w,0)+st.quiz.c+st.quiz.w;
+ $('#repTag').textContent=total?`${total} questions answered · ${S.stars} ⭐ collected`:'No data yet — play a round first!';
+ let h='';
+ const mkeys=['add','sub','mul','div','num','word'].filter(k=>st.math[k]);
+ if(mkeys.length){h+='<h2>🔢 Maths accuracy</h2>'+mkeys.map(k=>bar(OPN[k],st.math[k])).join('')}
+ const okeys=['L0','L1','L2'].filter(k=>st.oly[k]);
+ if(okeys.length){h+='<h2>🧩 Puzzle Lab</h2>'+okeys.map(k=>bar(OLN[k],st.oly[k])).join('');
+  const kk=Object.keys(st.oly).filter(k=>!/^L\d/.test(k));
+  if(kk.length)h+=kk.map(k=>bar(OLN[k]||k,st.oly[k])).join('')}
+ const wkeys=['L0','L1','L2'].filter(k=>st.write[k]);
+ if(wkeys.length){h+='<h2>✏️ Sentence Builder</h2>'+wkeys.map(k=>bar(['Level A','Level B','Level C'][+k[1]],st.write[k])).join('')}
+ if(st.quiz.c+st.quiz.w)h+='<h2>🚀 Space Quiz</h2>'+bar('Space facts',st.quiz);
+ // focus insight: weakest area with enough attempts
+ let worst=null;
+ for(const[k,r] of Object.entries(st.math)){const n=r.c+r.w;
+  if(n>=6){const p=r.c/n;if(!worst||p<worst.p)worst={p,label:OPN[k]}}}
+ for(const[k,r] of Object.entries(st.oly)){const n=r.c+r.w;
+  if(n>=6&&OLN[k]){const p=r.c/n;if(!worst||p<worst.p)worst={p,label:'Puzzle Lab · '+OLN[k]}}}
+ if(worst&&worst.p<0.75)h+=`<div class="insight">🎯 Focus area: <b>${worst.label}</b> (${Math.round(worst.p*100)}% correct). A few short rounds on just this will help most.</div>`;
+ else if(total>=20)h+=`<div class="insight">🌟 Solid across the board — consider moving up a level for more challenge.</div>`;
+ if(st.sess.length){h+='<h2>🗓 Recent rounds</h2><div class="sess">'+st.sess.slice(-8).reverse().map(x=>{
+  const d=new Date(x.t);return `${d.toLocaleDateString('en-AU',{day:'numeric',month:'short'})} · ${x.m} · ${x.s}⭐`}).join('<br>')+'</div>'}
+ h+='<button class="represet" id="repReset">Reset statistics</button>';
+ $('#repBody').innerHTML=h;
+ const rb=$('#repReset');let armed=false;
+ rb.addEventListener('click',()=>{if(!armed){armed=true;rb.textContent='Tap again to confirm reset';rb.style.background='#E11D48';return}
+  Store.set('mp_stats1',{math:{},oly:{},write:{},quiz:{c:0,w:0},sess:[]});renderReport()})}
+
+/* parent gate: hold 📊 for 1.2 s */
+{let timer=null;const pb=$('#parentBtn');
+ const start=()=>{timer=setTimeout(()=>{sTap();show('report');renderReport()},1200)};
+ const cancel=()=>{if(timer){clearTimeout(timer);timer=null}};
+ pb.addEventListener('pointerdown',start);
+ pb.addEventListener('pointerup',e=>{if(timer){cancel();pb.classList.add('shake');setTimeout(()=>pb.classList.remove('shake'),450)}});
+ pb.addEventListener('pointerleave',cancel)}
+
+/* ================= confetti ================= */
+const cv=document.getElementById('confetti'),cx=cv.getContext('2d');let bits=[];
+function fit(){cv.width=innerWidth;cv.height=innerHeight}fit();addEventListener('resize',fit);
+function burst(n){const colors=['#FFC93C','#FF7B54','#6BCB77','#8ED3F5','#9B7EDE'];
+ for(let i=0;i<n;i++)bits.push({x:innerWidth/2+(Math.random()-.5)*200,y:innerHeight*.35,
+  vx:(Math.random()-.5)*7,vy:-4-Math.random()*6,g:.22,r:4+Math.random()*5,c:pick(colors),a:1,rot:Math.random()*6})}
+(function loop(){cx.clearRect(0,0,cv.width,cv.height);
+ bits=bits.filter(b=>b.a>0);
+ bits.forEach(b=>{b.x+=b.vx;b.y+=b.vy;b.vy+=b.g;b.a-=.012;b.rot+=.1;
+  cx.save();cx.globalAlpha=Math.max(b.a,0);cx.translate(b.x,b.y);cx.rotate(b.rot);
+  cx.fillStyle=b.c;cx.fillRect(-b.r/2,-b.r/2,b.r,b.r);cx.restore()});
+ requestAnimationFrame(loop)})();
+
+/* ================= SPACE EXPLORER ================= */
+const FACTS=[
+ {pic:'🌍',en:'Earth',zh:'地球',
+  textEn:'Earth is our home planet. It spins around once every day — that is why we have day and night. It also travels all the way around the Sun once a year.',
+  textZh:'地球是我们的家园。它每天自转一圈，所以有了白天和黑夜。它还每年绕太阳转一大圈。',
+  funEn:'Fun fact: Earth is the only planet we know that has living things — like you and Biscuit!',
+  funZh:'趣味知识：地球是我们知道的唯一有生命的星球——比如你和小狗饼干！'},
+ {pic:'🌙',en:'The Moon',zh:'月亮',
+  textEn:'The Moon is Earth\'s best friend. It goes around Earth about once a month. It has no air and no wind at all.',
+  textZh:'月亮是地球的好朋友。它大约每个月绕地球一圈。月亮上没有空气，也没有风。',
+  funEn:'Fun fact: Astronauts left footprints on the Moon — and they are still there, because there is no wind to blow them away!',
+  funZh:'趣味知识：宇航员在月亮上留下的脚印现在还在，因为没有风把它们吹走！'},
+ {pic:'☀️',en:'The Sun',zh:'太阳',
+  textEn:'The Sun is a star — a giant ball of super hot glowing gas. It gives us light and keeps us warm.',
+  textZh:'太阳是一颗恒星——一个超级热的、会发光的大火球。它给我们光和温暖。',
+  funEn:'Fun fact: The Sun is SO big that about one million Earths could fit inside it!',
+  funZh:'趣味知识：太阳大到可以装下大约一百万个地球！'},
+ {pic:'🪐',en:'Solar System',zh:'太阳系',
+  textEn:'The Solar System is the Sun and its family of eight planets: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune.',
+  textZh:'太阳系是太阳和它的八大行星家族：水星、金星、地球、火星、木星、土星、天王星和海王星。',
+  funEn:'Fun fact: Saturn wears beautiful rings made of ice and rock — like a giant hula hoop!',
+  funZh:'趣味知识：土星戴着美丽的光环，是冰和石头做的——像一个巨大的呼啦圈！'},
+ {pic:'🌌',en:'The Milky Way',zh:'银河系',
+  textEn:'The Milky Way is our galaxy — a giant city of stars. It holds more than one hundred billion stars, and our Sun is just one of them.',
+  textZh:'银河系是我们的星系——一座巨大的星星城市。里面有一千多亿颗星星，太阳只是其中一颗。',
+  funEn:'Fun fact: On a very dark night, the Milky Way looks like a river of milk across the sky. That is how it got its name!',
+  funZh:'趣味知识：在很黑的夜晚，银河看起来像天空中一条奶白色的河，它的名字就是这么来的！'},
+ {pic:'⭐',en:'Stars',zh:'星星',
+  textEn:'Stars are giant balls of glowing gas, very very far away. They look tiny only because they are so far from us.',
+  textZh:'星星是巨大的发光气体球，离我们非常非常远。它们看起来小，只是因为离得太远啦。',
+  funEn:'Fun fact: Stars twinkle because their light wobbles when it passes through the air around Earth.',
+  funZh:'趣味知识：星星会一闪一闪，是因为星光穿过地球的空气时会晃动。'},
+ {pic:'🚀',en:'Rockets',zh:'火箭',
+  textEn:'Rockets fly super fast to escape Earth and reach space. Astronauts ride inside them. In space, astronauts float!',
+  textZh:'火箭飞得超级快，才能离开地球到达太空。宇航员坐在里面。在太空里，宇航员会飘起来！',
+  funEn:'Fun fact: A rocket must fly faster than a speeding bullet to get to space!',
+  funZh:'趣味知识：火箭要飞得比子弹还快，才能到达太空！'},
+ {pic:'🌠',en:'The Universe',zh:'宇宙',
+  textEn:'The Universe is everything — all the stars, all the galaxies, all the planets, and you too! It is bigger than anything we can imagine.',
+  textZh:'宇宙就是所有的一切——所有的星星、星系、行星，还有你！它比我们能想到的任何东西都大。',
+  funEn:'Fun fact: Light from far away stars takes so long to reach us that looking at the night sky is like looking back in time!',
+  funZh:'趣味知识：远处星星的光要走很久很久才到我们眼睛，所以看星空就像在看过去！'}];
+
+/* ---- offline voice (uses the iPad's built-in voices) ---- */
+
+/* ---- twinkling star background ---- */
+document.querySelectorAll('.starsbg').forEach(bg=>{let h='';
+ for(let i=0;i<40;i++)h+=`<i style="left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${Math.random()*2}s;opacity:${.4+Math.random()*.6}"></i>`;
+ bg.innerHTML=h});
+
+/* ---- topic gallery ---- */
+let curFact=0;
+function renderSpaceGrid(){$('#spaceGrid').innerHTML=FACTS.map((f,i)=>
+ `<button class="planet" data-f="${i}"><span class="pic">${f.pic}</span>${f.en}<small>tap to learn</small></button>`).join('')}
+$('#spaceGrid').addEventListener('click',e=>{const p=e.target.closest('.planet');if(!p)return;sTap();
+ curFact=+p.dataset.f;openFact()});
+function openFact(){const f=FACTS[curFact];
+ $('#fPic').textContent=f.pic;
+ $('#fTitle').textContent=f.en;
+ $('#fEn').textContent=f.textEn;$('#fZh').textContent='';
+ $('#fFun').textContent='💡 '+(S.lang==='zh'?f.funZh:f.funEn);
+ setPup('pupFact','happy');$('#factBubble').textContent=pick(t('wow'));
+ show('fact')}
+$('#speakEn').addEventListener('click',()=>{const f=FACTS[curFact];sTap();
+ speak(`${f.en}. ${f.textEn} ${f.funEn}`,'en-AU')});
+$('#speakStop').addEventListener('click',()=>{sTap();stopSpeak()});
+
+/* ---- space quiz (2 stars each, 5 questions) ---- */
+const SQ=[
+ {pic:'🌍',qEn:'How long does Earth take to spin around once?',qZh:'地球自转一圈要多久？',
+  cEn:['One day','One year','One minute'],cZh:['一天','一年','一分钟'],a:0},
+ {pic:'☀️',qEn:'What is the Sun?',qZh:'太阳是什么？',
+  cEn:['A star','A planet','A moon'],cZh:['一颗恒星','一颗行星','一个月亮'],a:0},
+ {pic:'🪐',qEn:'Which planet has beautiful rings?',qZh:'哪颗行星有美丽的光环？',
+  cEn:['Saturn','Mars','Venus'],cZh:['土星','火星','金星'],a:0},
+ {pic:'🌌',qEn:'What is the Milky Way?',qZh:'银河系是什么？',
+  cEn:['Our galaxy','A milk river','A cloud'],cZh:['我们的星系','一条牛奶河','一朵云'],a:0},
+ {pic:'🌙',qEn:'Where did astronauts leave footprints?',qZh:'宇航员在哪里留下了脚印？',
+  cEn:['The Moon','The Sun','A cloud'],cZh:['月亮上','太阳上','云朵上'],a:0},
+ {pic:'🪐',qEn:'How many planets go around the Sun?',qZh:'有几颗行星绕着太阳转？',
+  cEn:['Eight','Three','One hundred'],cZh:['八颗','三颗','一百颗'],a:0},
+ {pic:'⭐',qEn:'Why do stars look tiny?',qZh:'星星为什么看起来很小？',
+  cEn:['They are very far away','They are cold','They are shy'],cZh:['因为离得非常远','因为它们很冷','因为它们害羞'],a:0},
+ {pic:'🚀',qEn:'What do astronauts do in space?',qZh:'宇航员在太空里会怎样？',
+  cEn:['They float','They sink','They sleep all day'],cZh:['飘起来','沉下去','一直睡觉'],a:0}];
+let quizSet=[],sqI=0,sqStars=0,sqLock=false;
+$('#startQuiz').addEventListener('click',()=>{sTap();S.mode='quiz';
+ quizSet=[...SQ].sort(()=>Math.random()-.5).slice(0,5);sqI=0;sqStars=0;show('spaceQuiz');nextSQ()});
+function nextSQ(){sqLock=false;const q=quizSet[sqI];
+ $('#sqNum').textContent=sqI+1;$('#sqPic').textContent=q.pic;
+ $('#sqQ').textContent=S.lang==='zh'?q.qZh:q.qEn;
+ setPup('pupQuiz','think');$('#quizBubble').textContent=pick(t('cheer'));
+ const cs=(S.lang==='zh'?q.cZh:q.cEn).map((c,i)=>({c,i})).sort(()=>Math.random()-.5);
+ $('#sqChoices').innerHTML=cs.map(o=>`<button class="choice" data-c="${o.i}">${o.c}</button>`).join('')}
+$('#sqSpeak').addEventListener('click',()=>{const q=quizSet[sqI];sTap();
+ speak(S.lang==='zh'?q.qZh:q.qEn,S.lang==='zh'?'zh-CN':'en-AU')});
+$('#sqChoices').addEventListener('click',e=>{const b=e.target.closest('.choice');if(!b||sqLock)return;sqLock=true;
+ const ok=+b.dataset.c===quizSet[sqI].a;recQuiz(ok);
+ if(ok){b.classList.add('right');sGood();S.stars+=2;sqStars+=2;refreshStars();
+  setPup('pupQuiz','party');$('#pupQuiz').classList.add('jump');$('#quizBubble').textContent=pick(t('right'))+' +2⭐';burst(20)}
+ else{b.classList.add('nope');sBad();setPup('pupQuiz','sad');$('#quizBubble').textContent=pick(t('wrong'));
+  [...document.querySelectorAll('#sqChoices .choice')].find(x=>+x.dataset.c===quizSet[sqI].a).classList.add('right')}
+ setTimeout(()=>{$('#pupQuiz').classList.remove('jump');
+  if(++sqI>=quizSet.length){
+   $('#trophyIcon').textContent=sqStars>=8?'🛸':'🚀';
+   $('#scoreLine').textContent=(S.lang==='zh'?'太空问答得到 ':'Space quiz: you earned ')+sqStars+' ⭐ !';
+   $('#starLine').textContent='⭐'.repeat(Math.min(sqStars,12));
+   setPup('pupWin',sqStars>=8?'party':'happy');$('#winBubble').textContent=pick(t('win'));
+   checkNewSticker();show('reward');burst(60)}
+  else nextSQ()},ok?1100:2200)});
+
+/* ================= init ================= */
+setPup('pupHome','happy');setPup('pupGame','think');setPup('pupWin','party');setPup('pupWrite','think');
+$('#soundBtn').textContent=S.sound?'🔊':'🔇';
+refreshStars();applyLang();
+</script>
+<script>
+if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
+ addEventListener('load',async()=>{try{
+  const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+  // re-check for a new service worker every time the app comes to the foreground
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
+ }catch(e){}})}
+</script>
+</body>
+</html>
